@@ -90,7 +90,6 @@ const localApi = {
   updateFood: (id, body) => request(`/api/foods/${id}`, { method: 'PUT', body: JSON.stringify(body) }), deleteFood: (id) => request(`/api/foods/${id}`, { method: 'DELETE' }),
   weights: () => request('/api/weights'), createWeight: (body) => request('/api/weights', { method: 'POST', body: JSON.stringify(body) }), deleteWeight: (id) => request(`/api/weights/${id}`, { method: 'DELETE' }),
   settings: () => request('/api/settings'), updateSettings: (body) => request('/api/settings', { method: 'PUT', body: JSON.stringify(body) }),
-  aiSettings: () => request('/api/ai/settings'), updateAiSettings: (body) => request('/api/ai/settings', { method: 'PUT', body: JSON.stringify(body) }),
   coachData: () => request('/api/ai/coach-data'),
 };
 
@@ -105,8 +104,6 @@ const cloudApi = {
   deleteWeight: async (entryId) => { const id = await userId(); checked(await supabase.from('weight_entries').delete().eq('id', entryId).eq('user_id', id)); return { ok: true }; },
   settings: cloudSettings,
   updateSettings: async (body) => { const id = await userId(); return checked(await supabase.from('nutrition_settings').upsert({ user_id: id, calorie_goal: body.calorie_goal, protein_goal: body.protein_goal, fat_goal: body.fat_goal, carbs_goal: body.carbs_goal, updated_at: new Date().toISOString() }).select().single()); },
-  aiSettings: () => request('/api/ai/settings'),
-  updateAiSettings: (body) => request('/api/ai/settings', { method: 'PUT', body: JSON.stringify(body) }),
   coachData: cloudCoachData,
 };
 
@@ -120,6 +117,9 @@ export const api = {
   parseFood: (text) => request('/api/quick-parse', { method: 'POST', body: JSON.stringify({ text }) }),
   testAiConnection: (body) => request('/api/ai/test', { method: 'POST', body: JSON.stringify(body) }),
   aiStatus: () => request('/api/ai/status'),
+  // Server-owned in both storage modes — the AI key never touches Supabase.
+  aiSettings: () => request('/api/ai/settings'),
+  updateAiSettings: (body) => request('/api/ai/settings', { method: 'PUT', body: JSON.stringify(body) }),
   // The curated catalog is static per deploy — fetch it once per page load.
   aiModels: () => (modelCatalogRequest ||= request('/api/ai/models').catch((error) => { modelCatalogRequest = null; throw error; })),
   coach: async (kind = 'daily', trigger = 'open') => {

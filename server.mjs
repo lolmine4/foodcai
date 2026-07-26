@@ -115,14 +115,13 @@ function routedAiConfig(userId, task, saved) {
 const number = (value) => Math.max(0, Number(value) || 0);
 const foodPayload = (body) => ({
   entry_date: String(body.entry_date || ''),
-  name: String(body.name || '').trim(),
+  name: String(body.name || '').trim().slice(0, 200),
   meal_type: ['breakfast', 'lunch', 'dinner', 'snack'].includes(body.meal_type) ? body.meal_type : 'breakfast',
   weight: number(body.weight), calories: number(body.calories), protein: number(body.protein),
   fat: number(body.fat), carbs: number(body.carbs),
   photo: typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null,
 });
 
-const hydrateFood = (food) => food;
 
 const foodCatalog = [
   { name: 'Куриная грудка', aliases: ['курица', 'куриная грудка', 'грудка'], calories: 165, protein: 31, fat: 3.6, carbs: 0 },
@@ -329,7 +328,7 @@ async function handleApi(request, response, url) {
   }
   if (method === 'GET' && pathname === '/api/dashboard') {
     const date = url.searchParams.get('date');
-    const foods = db.prepare('SELECT * FROM food_entries WHERE entry_date=? ORDER BY created_at DESC,id DESC').all(date).map(hydrateFood);
+    const foods = db.prepare('SELECT * FROM food_entries WHERE entry_date=? ORDER BY created_at DESC,id DESC').all(date);
     return json(response, 200, { date, settings: settingsQuery.get(), totals: totalsQuery.get(date), stats: dashboardStats(date), foods });
   }
   if (method === 'POST' && pathname === '/api/foods') {
@@ -338,7 +337,7 @@ async function handleApi(request, response, url) {
     const result = db.prepare(`INSERT INTO food_entries
       (entry_date,name,meal_type,weight,calories,protein,fat,carbs,photo) VALUES (?,?,?,?,?,?,?,?,?)`)
       .run(item.entry_date,item.name,item.meal_type,item.weight,item.calories,item.protein,item.fat,item.carbs,item.photo);
-    return json(response, 201, hydrateFood(db.prepare('SELECT * FROM food_entries WHERE id=?').get(result.lastInsertRowid)));
+    return json(response, 201, db.prepare('SELECT * FROM food_entries WHERE id=?').get(result.lastInsertRowid));
   }
   const foodMatch = pathname.match(/^\/api\/foods\/(\d+)$/);
   if (foodMatch && method === 'PUT') {
@@ -346,7 +345,7 @@ async function handleApi(request, response, url) {
     if (!item.entry_date || !item.name) return json(response, 400, { error: 'Укажите дату и название блюда' });
     db.prepare(`UPDATE food_entries SET entry_date=?,name=?,meal_type=?,weight=?,calories=?,protein=?,fat=?,carbs=?,photo=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
       .run(item.entry_date,item.name,item.meal_type,item.weight,item.calories,item.protein,item.fat,item.carbs,item.photo,foodMatch[1]);
-    return json(response, 200, hydrateFood(db.prepare('SELECT * FROM food_entries WHERE id=?').get(foodMatch[1])));
+    return json(response, 200, db.prepare('SELECT * FROM food_entries WHERE id=?').get(foodMatch[1]));
   }
   if (foodMatch && method === 'DELETE') {
     db.prepare('DELETE FROM food_entries WHERE id=?').run(foodMatch[1]);
@@ -367,7 +366,7 @@ async function handleApi(request, response, url) {
     const weight = number(body.weight);
     if (!entryDate || !weight) return json(response, 400, { error: 'Укажите дату и вес' });
     const result = db.prepare('INSERT INTO weight_entries (entry_date,weight,comment) VALUES (?,?,?)')
-      .run(entryDate, weight, String(body.comment || '').trim());
+      .run(entryDate, weight, String(body.comment || '').trim().slice(0, 300));
     return json(response, 201, db.prepare('SELECT * FROM weight_entries WHERE id=?').get(result.lastInsertRowid));
   }
   const weightMatch = pathname.match(/^\/api\/weights\/(\d+)$/);

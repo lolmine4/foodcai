@@ -31,7 +31,11 @@ export default function SettingsView({ onSaved, notify, account, cloudEnabled, o
     });
     return () => { active = false; };
   }, [notify]);
-  useEffect(() => { api.aiModels().then(setModelCatalog).catch(() => {}); }, []);
+  useEffect(() => {
+    let active = true;
+    api.aiModels().then((catalog) => { if (active) setModelCatalog(catalog); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   if (!form || !aiForm) return <div className="view-loading"><LoadingState icon="settings" title="Загружаем настройки" hint="Цели, аккаунт и параметры AI."/></div>;
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
   const setAi = (key) => (event) => setAiForm({ ...aiForm, [key]: event.target.value });

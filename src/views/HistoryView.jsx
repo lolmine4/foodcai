@@ -30,8 +30,21 @@ export default function HistoryView({ refreshKey, onOpen, notify }) {
   const [day, setDay] = useState(null);
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState('');
-  useEffect(() => { api.days().then(setData).catch((requestError) => { setError(requestError.message); notify?.(requestError.message, true); }); }, [refreshKey]);
-  useEffect(() => { api.dashboard(selected).then(setDay).catch((requestError) => { setError(requestError.message); notify?.(requestError.message, true); }); setFilter('all'); }, [selected, refreshKey]);
+  useEffect(() => {
+    let active = true;
+    api.days().then((result) => { if (active) setData(result); })
+      .catch((requestError) => { if (!active) return; setError(requestError.message); notify?.(requestError.message, true); });
+    return () => { active = false; };
+  }, [refreshKey]);
+  // Guarded: clicking through dates quickly starts overlapping requests, and an
+  // earlier response must not overwrite the day the user is now looking at.
+  useEffect(() => {
+    let active = true;
+    setFilter('all');
+    api.dashboard(selected).then((result) => { if (active) setDay(result); })
+      .catch((requestError) => { if (!active) return; setError(requestError.message); notify?.(requestError.message, true); });
+    return () => { active = false; };
+  }, [selected, refreshKey]);
   const totalsByDate = useMemo(() => new Map((data?.days || []).map((item) => [item.entry_date, item])), [data]);
   const foods = day?.foods.filter((food) => filter === 'all' || food.meal_type === filter) || [];
   const selectDate = (date) => { if (!date) return; setSelected(date); };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import Icon from '../components/Icon';
 import WeightChart from '../components/WeightChart';
@@ -10,8 +10,17 @@ export default function ProgressView({ notify }) {
   const [weekly, setWeekly] = useState(null);
   const [coachLoading, setCoachLoading] = useState(true);
   const [form, setForm] = useState({ entry_date: today(), weight: '', comment: '' });
-  const load = () => api.weights().then(setEntries).catch((error) => notify(error.message, true));
-  useEffect(() => { load(); api.coach('weekly').then(setWeekly).catch(() => setWeekly({ summary: 'Пока недостаточно данных для анализа.', metrics: null })).finally(() => setCoachLoading(false)); }, []);
+  const alive = useRef(true);
+  const load = () => api.weights().then((rows) => { if (alive.current) setEntries(rows); }).catch((error) => { if (alive.current) notify(error.message, true); });
+  useEffect(() => {
+    alive.current = true;
+    load();
+    api.coach('weekly')
+      .then((result) => { if (alive.current) setWeekly(result); })
+      .catch(() => { if (alive.current) setWeekly({ summary: 'Пока недостаточно данных для анализа.', metrics: null }); })
+      .finally(() => { if (alive.current) setCoachLoading(false); });
+    return () => { alive.current = false; };
+  }, []);
   const submit = async (event) => { event.preventDefault(); try { await api.createWeight(form); setForm({ entry_date: today(), weight: '', comment: '' }); await load(); const result = await api.coach('weekly', 'weight').catch(() => null); if (result) setWeekly(result); notify('✓ Вес записан'); } catch (error) { notify(error.message, true); } };
   const remove = async (id) => { if (!confirm('Удалить запись веса?')) return; try { await api.deleteWeight(id); await load(); notify('✓ Запись удалена'); } catch (error) { notify(error.message, true); } };
   const latest = entries.at(-1), first = entries[0];

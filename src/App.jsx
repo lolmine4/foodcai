@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import BottomNav from './components/BottomNav';
 import AuthGate from './components/AuthGate';
@@ -26,11 +26,13 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [photoError, setPhotoError] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const toastTimer = useRef(0);
   const notify = useCallback((message, error = false) => {
     setToast({ message, error });
-    window.clearTimeout(window.__toastTimer);
-    window.__toastTimer = window.setTimeout(() => setToast(null), 2600);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   useEffect(() => {
     if (!cloudEnabled) return;
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
@@ -42,11 +44,16 @@ export default function App() {
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
-  const load = useCallback(() => {
-    if (cloudEnabled && !session) return;
-    api.dashboard(date).then(setDashboard).catch((error) => notify(error.message, true));
-  }, [date, notify, session]);
-  useEffect(() => { load(); }, [load, refreshKey]);
+  // Guarded so a slow response for a previous date cannot overwrite the day the
+  // user has already navigated to.
+  useEffect(() => {
+    if (cloudEnabled && !session) return undefined;
+    let active = true;
+    api.dashboard(date)
+      .then((result) => { if (active) setDashboard(result); })
+      .catch((error) => { if (active) notify(error.message, true); });
+    return () => { active = false; };
+  }, [date, notify, session, refreshKey]);
   useEffect(() => {
     if (cloudEnabled && !session) return;
     let active = true;

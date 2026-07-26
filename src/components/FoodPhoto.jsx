@@ -3,7 +3,14 @@ import React, { useEffect, useState } from 'react';
 const fallbackFocus = '50% 58%';
 // The focus scan is a 48x48 canvas read per image. Lists re-render often, so
 // cache the result per source and never pay for the same photo twice.
+// Keys are full base64 data URLs, so the cache is bounded: without eviction it
+// would pin every photo the user has scrolled past for the whole session.
+const FOCUS_CACHE_LIMIT = 48;
 const focusCache = new Map();
+const rememberFocus = (src, entry) => {
+  if (focusCache.size >= FOCUS_CACHE_LIMIT) focusCache.delete(focusCache.keys().next().value);
+  focusCache.set(src, entry);
+};
 
 function findFocus(image) {
   const size = 48;
@@ -56,7 +63,7 @@ export default function FoodPhoto({ src, alt, className = '' }) {
     let nextFocus = '50% 60%';
     if (!portrait) { try { nextFocus = findFocus(image); } catch { nextFocus = '50% 50%'; } }
     const entry = { focus: nextFocus, orientation: portrait ? 'portrait' : 'landscape' };
-    focusCache.set(src, entry);
+    rememberFocus(src, entry);
     setOrientation(entry.orientation);
     setFocus(entry.focus);
   };
