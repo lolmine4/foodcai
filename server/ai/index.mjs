@@ -26,7 +26,10 @@ export async function refineFoodAnalysis(input, config = {}) {
   const comment = String(input?.comment || '').trim();
   if (comment.length < 2) throw new Error('Опишите, что нужно уточнить');
   if (!input?.previous || typeof input.previous !== 'object') throw new Error('Нет исходного анализа');
-  return refineWithOpenRouter({ photo: input.photo, previous: input.previous, comment }, config);
+  // Only inline images may reach the model. Without this an arbitrary URL would
+  // be forwarded as image_url and fetched by the provider on our behalf.
+  const photo = typeof input.photo === 'string' && input.photo.startsWith('data:image/') ? input.photo : null;
+  return refineWithOpenRouter({ photo, previous: input.previous, comment }, config);
 }
 
 export async function testAiConnection(config = {}) {

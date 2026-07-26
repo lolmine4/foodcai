@@ -5,7 +5,7 @@ const compactAnalysis = (previous = {}) => ({
   preparation: previous.preparation || '',
   ingredients: Array.isArray(previous.ingredients) ? previous.ingredients : [],
   confidence: previous.confidence || 0,
-  items: Array.isArray(previous.items) ? previous.items.map((item) => ({
+  items: Array.isArray(previous.items) ? previous.items.slice(0, 16).map((item) => ({
     name: item.name, grams: item.weight ?? item.grams, quantity: item.quantity, servings: item.servings,
     brand: item.brand, preparation: item.preparation, calories: item.calories,
     protein: item.protein, fat: item.fat, carbs: item.carbs, confidence: item.confidence,

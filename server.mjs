@@ -67,17 +67,28 @@ const json = (response, status, payload) => {
 
 const readBody = (request) => new Promise((resolve, reject) => {
   let body = '';
+  let settled = false;
+  // Rejecting alone does not stop the stream: without destroying the request the
+  // data handler keeps buffering the rest of an oversized upload into memory.
+  const fail = (error) => { if (settled) return; settled = true; request.destroy(); reject(error); };
   request.on('data', (chunk) => {
+    if (settled) return;
     body += chunk;
-    if (body.length > 8_000_000) reject(new Error('Слишком большой файл'));
+    if (body.length > 8_000_000) fail(new Error('Слишком большой файл'));
   });
   request.on('end', () => {
+    if (settled) return;
+    settled = true;
     try { resolve(body ? JSON.parse(body) : {}); } catch { reject(new Error('Некорректный JSON')); }
   });
-  request.on('error', reject);
+  request.on('error', fail);
 });
 
-const supabaseBaseUrl = () => (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/rest\/v1\/?$/, '');
+// Accepts the value operators most often paste (…supabase.co, …/rest/v1, with or
+// without a trailing slash) and always yields the bare project origin. Auth and
+// REST paths are appended to this, so a leftover /rest/v1 breaks every call.
+const supabaseBaseUrl = () => (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+  .trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
 
 async function cloudUser(request) {
   const url = supabaseBaseUrl();
@@ -257,7 +268,7 @@ async function handleApi(request, response, url) {
   const { method } = request;
   const pathname = url.pathname;
   if (method === 'GET' && pathname === '/api/client-config') {
-    const config = { supabaseUrl: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '', supabaseAnonKey: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '' };
+    const config = { supabaseUrl: supabaseBaseUrl(), supabaseAnonKey: (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim() };
     response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     return response.end(JSON.stringify(config));
   }

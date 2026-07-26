@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FOODCAI">
+  <rect width="64" height="64" rx="16" fill="#0d1411"/>
+  <path d="M20 12v18c0 5.2 3.8 9.4 8.8 10V52h6.4V40c5-.6 8.8-4.8 8.8-10V12h-5.6v18c0 2.2-1.4 4-3.2 4.4V12h-6.4v22.4C27 34 25.6 32.2 25.6 30V12z" fill="#b8f34a"/>
+</svg>

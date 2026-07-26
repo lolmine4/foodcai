@@ -146,3 +146,12 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .analysis-total small{font-size:10px}
 .quick-entry-meta span{font-size:10px}
 .form-help{font-size:10px;line-height:1.55}
+
+/* --- FOODCAI wordmark --- */
+.brand-wordmark,.auth-brand{display:block;color:#eef4f0;font-size:22px;font-weight:800;letter-spacing:.14em;line-height:1.1}
+.brand-wordmark i,.auth-brand i{display:block;margin-top:5px;color:var(--lime);font-size:9px;font-weight:800;font-style:normal;letter-spacing:.09em;text-transform:uppercase}
+.brand-wordmark{margin:4px 0 2px}
+.auth-brand{margin-bottom:10px}
+.auth-logo{width:64px;height:64px;border-radius:22px}
+.auth-card h1{margin:6px 0 8px}
+.brand-loading .brand-loading-mark{width:58px;height:58px;border-radius:19px}

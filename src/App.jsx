@@ -121,7 +121,7 @@ export default function App() {
   const openDay = (selectedDate) => { setDate(selectedDate); setTab('today'); };
   const installApp = async () => { if (!installPrompt) return; await installPrompt.prompt(); setInstallPrompt(null); };
 
-  if (!authReady) return <div className="auth-loading"><LoadingState title="Подключаем аккаунт" hint="Обычно занимает пару секунд."/></div>;
+  if (!authReady) return <div className="auth-loading"><LoadingState wordmark title="Подключаем аккаунт" hint="Обычно занимает пару секунд."/></div>;
   if (cloudEnabled && !session) return <AuthGate/>;
 
   return <div className="app-shell"><main className="app-main">
