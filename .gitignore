@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# local database
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+server.log
+server-error.log
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# tooling caches
+.vite/
+.codebase-memory/
+.agents/

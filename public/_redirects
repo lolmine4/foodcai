@@ -1,0 +1,5 @@
+# FOODCAI — SPA fallback for Cloudflare Pages / Netlify.
+# Refresh-safe: any path serves index.html without a 404.
+# Note: Cloudflare Pages cannot proxy /api/* to an external origin from this file.
+# Use a Pages Function, or serve the whole app from the Node server instead.
+/*    /index.html   200

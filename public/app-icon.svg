@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FOODCAI">
+  <rect width="512" height="512" rx="112" fill="#0d1411"/>
+  <circle cx="256" cy="256" r="160" fill="#18221d" stroke="#b8f34a" stroke-width="22"/>
+  <path d="M186 150v106c0 34 27 61 61 61h18v55h-34v30h98v-30h-34v-55h18c34 0 61-27 61-61V150h-34v106c0 15-12 27-27 27h-18V150h-34v133h-18c-15 0-27-12-27-27V150z" fill="#b8f34a"/>
+  <path d="m386 96 11 34 34 11-34 11-11 34-11-34-34-11 34-11z" fill="#b8f34a"/>
+</svg>

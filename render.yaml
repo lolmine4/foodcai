@@ -1,0 +1,39 @@
+# FOODCAI — Render Blueprint
+# Frontend and /api/* run from one Node service, so the OpenRouter key stays
+# server-side and no CORS or proxy configuration is needed.
+#
+# Free plan notes:
+#   - persistent disks are not available, so data/nutrition.db is ephemeral.
+#     With SUPABASE_* set, all user data lives in Supabase; SQLite only holds
+#     AI settings and caches, which rebuild themselves.
+#   - set OPENROUTER_API_KEY so AI keeps working after a restart.
+#   - the service sleeps after ~15 min idle; the first request then takes ~30-60s.
+services:
+  - type: web
+    name: foodcai
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: OPENROUTER_APP_NAME
+        value: FOODCAI
+      # Set these in the Render dashboard — never commit them.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_SITE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false

@@ -1,0 +1,50 @@
+# FOODCAI — Netlify (static frontend)
+# The /api/* routes need the Node server (server.mjs) because the OpenRouter key
+# must stay server-side. Deploy that separately (Render/Railway/Fly/Docker) and
+# point FOODCAI_API_ORIGIN below at it. Proxying keeps the browser same-origin,
+# so no CORS headers are required.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# --- API proxy: replace YOUR-API-HOST with your deployed Node server ---
+[[redirects]]
+  from = "/api/*"
+  to = "https://YOUR-API-HOST/api/:splat"
+  status = 200
+  force = true
+
+# --- SPA fallback: refresh-safe routing on every path ---
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), geolocation=(), microphone=()"
+
+# Never cache the service worker or the manifest — otherwise updates stick.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Vite emits content-hashed asset filenames, so they are safe to cache forever.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

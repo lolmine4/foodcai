@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "FOODCAI — AI-powered Nutrition Tracker",
+  "short_name": "FOODCAI",
+  "description": "AI-powered Nutrition Tracker: калории и БЖУ по фото или описанию еды.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d0c",
+  "theme_color": "#b8f34a",
+  "lang": "ru",
+  "dir": "ltr",
+  "categories": ["health", "fitness", "lifestyle"],
+  "icons": [
+    { "src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/maskable-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
