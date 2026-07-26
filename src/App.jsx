@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import BottomNav from './components/BottomNav';
 import AuthGate from './components/AuthGate';
+import PasswordReset from './components/PasswordReset';
 import FoodForm from './components/FoodForm';
 import LoadingState from './components/LoadingState';
 import Modal from './components/Modal';
@@ -10,7 +11,7 @@ import ProgressView from './views/ProgressView';
 import SettingsView from './views/SettingsView';
 import TodayView from './views/TodayView';
 import { currentMealType, resizeImage, today } from './utils';
-import { cloudEnabled, supabase } from './supabase';
+import { authLinkType, cloudEnabled, supabase } from './supabase';
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -26,6 +27,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [photoError, setPhotoError] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [recovery, setRecovery] = useState(false);
   const toastTimer = useRef(0);
   const notify = useCallback((message, error = false) => {
     setToast({ message, error });
@@ -34,9 +36,17 @@ export default function App() {
   }, []);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   useEffect(() => {
-    if (!cloudEnabled) return;
+    if (!cloudEnabled) return undefined;
+    // A recovery link signs the user in, so without this flag the dashboard
+    // would render and the password would never actually get changed.
+    if (authLinkType === 'recovery') setRecovery(true);
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => { setSession(nextSession); setAuthReady(true); });
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      if (event === 'SIGNED_OUT') setRecovery(false);
+      setSession(nextSession);
+      setAuthReady(true);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
@@ -129,6 +139,11 @@ export default function App() {
   const installApp = async () => { if (!installPrompt) return; await installPrompt.prompt(); setInstallPrompt(null); };
 
   if (!authReady) return <div className="auth-loading"><LoadingState wordmark title="Подключаем аккаунт" hint="Обычно занимает пару секунд."/></div>;
+  // Recovery is checked before the session gate: the link already created a
+  // session, so the new password must be set before anything else is reachable.
+  if (cloudEnabled && recovery && session) return <PasswordReset
+    onDone={() => { setRecovery(false); setRefreshKey((value) => value + 1); notify('✓ Пароль обновлён'); }}
+    onCancel={async () => { setRecovery(false); await supabase.auth.signOut(); }}/>;
   if (cloudEnabled && !session) return <AuthGate/>;
 
   return <div className="app-shell"><main className="app-main">

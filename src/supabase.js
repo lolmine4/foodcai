@@ -1,5 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 
+// Read synchronously, before createClient(): detectSessionInUrl consumes and
+// clears the hash, so a failed recovery link ("otp_expired", "access_denied")
+// would otherwise leave no trace for the UI to explain.
+const linkParams = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.hash.slice(1));
+export const authLinkType = linkParams.get('type') || '';
+export const authLinkError = linkParams.get('error') || linkParams.get('error_description')
+  ? { code: linkParams.get('error_code') || linkParams.get('error') || '', description: linkParams.get('error_description') || '' }
+  : null;
+
 let runtime = globalThis.__NUTRITION_CONFIG__ || {};
 if (!runtime.supabaseUrl) {
   try { runtime = await fetch('/api/client-config').then((response) => response.json()); } catch { runtime = {}; }
